@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#05010d">
-  <title>Neo City — Pseudo 3D</title>
+  <meta name="theme-color" content="#0b2140">
+  <meta name="description" content="A passive, animated painting inspired by Van Gogh, rendered with procedural brushstrokes.">
+  <title>Starry Field — After Van Gogh</title>
   <style>
     :root {
       color-scheme: dark;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #03010a;
-      color: #ecfbff;
+      font-family: Georgia, "Times New Roman", serif;
+      background: #0b2140;
+      color: #ffe8a3;
       font-synthesis: none;
     }
 
@@ -24,7 +25,7 @@
       height: 100%;
       margin: 0;
       overflow: hidden;
-      background: #03010a;
+      background: #0b2140;
     }
 
     body {
@@ -39,232 +40,88 @@
       display: block;
       width: 100%;
       height: 100%;
-      touch-action: none;
+      pointer-events: none;
     }
 
-    .fx,
-    .hud {
+    .vignette,
+    .canvas-grain,
+    .caption {
       position: absolute;
       inset: 0;
       pointer-events: none;
     }
 
-    .scanlines {
-      background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 4px);
-      opacity: 0.45;
-    }
-
     .vignette {
-      background: radial-gradient(circle at 50% 43%, transparent 35%, rgba(0, 0, 0, 0.58) 115%);
+      background: radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(3, 15, 28, 0.38) 120%);
     }
 
-    .hud {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+    .canvas-grain {
+      background: repeating-linear-gradient(93deg, rgba(255, 244, 205, 0.025) 0, rgba(255, 244, 205, 0.025) 1px, transparent 1px, transparent 5px), repeating-linear-gradient(3deg, rgba(2, 18, 35, 0.035) 0, rgba(2, 18, 35, 0.035) 1px, transparent 1px, transparent 4px);
+      mix-blend-mode: soft-light;
     }
 
-    .top,
-    .bottom {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
+    .caption {
+      inset: auto auto calc(22px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+      max-width: calc(100% - 40px - env(safe-area-inset-right));
+      padding-left: 13px;
+      border-left: 2px solid rgba(246, 200, 95, 0.72);
+      text-shadow: 0 2px 12px rgba(2, 14, 25, 0.9);
     }
 
-    .bottom {
-      align-items: flex-end;
-    }
-
-    .eyebrow,
-    .telemetry,
-    .hint,
-    button {
+    .caption p,
+    .caption span {
+      margin: 0;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       text-transform: uppercase;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.2em;
     }
 
-    .eyebrow {
-      margin-bottom: 7px;
-      color: #76f7ff;
-      font-size: 9px;
-      text-shadow: 0 0 12px rgba(68, 238, 255, 0.8);
-    }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(27px, 8vw, 52px);
-      font-weight: 850;
-      line-height: 0.88;
-      letter-spacing: -0.065em;
-      text-shadow: 0 0 24px rgba(107, 231, 255, 0.25);
-    }
-
-    h1 span {
-      color: #ff4eb8;
-      text-shadow: 0 0 18px rgba(255, 42, 170, 0.65);
-    }
-
-    .telemetry {
-      flex: none;
-      padding-top: 2px;
-      color: rgba(222, 248, 255, 0.68);
-      font-size: 9px;
-      line-height: 1.8;
-      text-align: right;
-      text-shadow: 0 1px 8px #000;
-    }
-
-    .telemetry b {
-      color: #fff;
-      font-weight: 500;
-    }
-
-    .live {
-      display: inline-block;
-      width: 5px;
-      height: 5px;
-      margin-right: 5px;
-      border-radius: 50%;
-      background: #62f6ff;
-      box-shadow: 0 0 9px #62f6ff;
-      animation: blink 2.4s infinite;
-    }
-
-    .hint {
-      max-width: 190px;
-      padding-bottom: 4px;
-      color: rgba(221, 244, 255, 0.52);
+    .caption p {
+      margin-bottom: 5px;
+      color: rgba(255, 232, 163, 0.72);
       font-size: 8px;
-      line-height: 1.7;
-      text-shadow: 0 1px 8px #000;
     }
 
-    .hint strong {
-      display: block;
-      margin-bottom: 3px;
-      color: rgba(255, 255, 255, 0.9);
-      font-size: 10px;
-      font-weight: 500;
+    .caption h1 {
+      margin: 0 0 6px;
+      color: #ffedb5;
+      font-size: clamp(25px, 7vw, 46px);
+      font-style: italic;
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: -0.035em;
     }
 
-    .controls {
-      display: flex;
-      flex: none;
-      align-items: center;
-      gap: 10px;
-      pointer-events: auto;
-    }
-
-    button {
-      appearance: none;
-      border: 1px solid rgba(119, 238, 255, 0.38);
-      color: #e9fdff;
-      background: rgba(5, 10, 24, 0.52);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      cursor: pointer;
-      touch-action: manipulation;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    button:focus-visible {
-      outline: 2px solid #fff;
-      outline-offset: 3px;
-    }
-
-    #pause {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      font-size: 15px;
-    }
-
-    #boost {
-      width: 76px;
-      height: 76px;
-      border-color: rgba(255, 78, 184, 0.65);
-      border-radius: 50%;
-      background: rgba(42, 5, 35, 0.5);
-      box-shadow: inset 0 0 18px rgba(255, 45, 170, 0.12), 0 0 20px rgba(255, 45, 170, 0.1);
-      font-size: 9px;
-      font-weight: 700;
-      transition: background 120ms ease, box-shadow 120ms ease, transform 120ms ease;
-    }
-
-    #boost.active,
-    #boost:active {
-      transform: scale(0.94);
-      background: rgba(255, 45, 170, 0.3);
-      box-shadow: inset 0 0 22px rgba(255, 95, 196, 0.28), 0 0 28px rgba(255, 45, 170, 0.42);
-    }
-
-    @keyframes blink {
-      0%, 45%, 100% { opacity: 1; }
-      50%, 55% { opacity: 0.25; }
+    .caption span {
+      color: rgba(255, 237, 181, 0.58);
+      font-size: 7px;
     }
 
     @media (max-height: 500px) {
-      .hud {
-        padding-top: calc(10px + env(safe-area-inset-top));
-        padding-bottom: calc(10px + env(safe-area-inset-bottom));
+      .caption {
+        bottom: calc(12px + env(safe-area-inset-bottom));
       }
 
-      .hint {
+      .caption h1 {
+        font-size: 24px;
+      }
+
+      .caption span {
         display: none;
-      }
-
-      #boost {
-        width: 62px;
-        height: 62px;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .live {
-        animation: none;
-      }
-
-      #boost {
-        transition: none;
       }
     }
   </style>
 </head>
 <body>
-  <canvas id="scene" role="img" aria-label="An animated pseudo-3D flight through a rainy neon megacity">
-    Your browser needs canvas support to display this scene.
+  <canvas id="scene" role="img" aria-label="A passive animated painting after Van Gogh with a swirling starry sky, a glowing crescent moon, dark cypress trees, a quiet village, and a golden wheat field">
+    Your browser needs canvas support to display this painting.
   </canvas>
-  <div class="fx scanlines"></div>
-  <div class="fx vignette"></div>
-  <main class="hud">
-    <header class="top">
-      <div>
-        <div class="eyebrow">Outer districts · 2049</div>
-        <h1>NEO<span>//</span>CITY</h1>
-      </div>
-      <div class="telemetry">
-        <div><span class="live"></span>Live feed</div>
-        <div>Alt <b>024m</b></div>
-        <div>Spd <b id="speed">063</b></div>
-        <div>Sector <b>09-A</b></div>
-      </div>
-    </header>
-    <footer class="bottom">
-      <div class="hint">
-        <strong>Drag to steer · Tap to boost</strong>
-        Autonomous flight enabled<br>
-        Atmospheric conditions: acid rain
-      </div>
-      <div class="controls">
-        <button id="pause" type="button" aria-label="Pause animation" aria-pressed="false">Ⅱ</button>
-        <button id="boost" type="button" aria-label="Boost flight speed">Boost</button>
-      </div>
-    </footer>
+  <div class="vignette"></div>
+  <div class="canvas-grain"></div>
+  <main class="caption">
+    <p>An animated study after</p>
+    <h1>Vincent van Gogh</h1>
+    <span>Starry field · Saint-Rémy, 1889</span>
   </main>
   <script>
     (() => {
@@ -272,610 +129,590 @@
 
       const canvas = document.getElementById("scene");
       const ctx = canvas.getContext("2d", { alpha: false });
-      const speedLabel = document.getElementById("speed");
-      const pauseButton = document.getElementById("pause");
-      const boostButton = document.getElementById("boost");
       const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
       const TAU = Math.PI * 2;
-      const maxDepth = 150;
-      const buildings = [];
-      const cars = [];
-      const skyline = [];
-      const signs = ["RAMEN", "HOTEL", "電氣", "CLUB", "24H", "未来", "NOODLE", "夢"];
-      const hues = [185, 195, 265, 285, 315, 335];
+      const skyColors = ["#102c4c", "#174a68", "#236478", "#4f8791", "#83a9ad", "#d5d6b5", "#f2cf72"];
+      const fieldColors = ["#5f6437", "#7d7438", "#a8793d", "#c28b45", "#d9a94f", "#edc66d", "#f5dc8b", "#354f3d"];
+      const cypressColors = ["#092b2c", "#103b35", "#1d4b3b", "#315b3d", "#5f6c3d", "#24515a"];
       const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
       const hash = value => Math.abs(Math.sin(value * 12.9898 + 78.233) * 43758.5453) % 1;
 
       let width = 1;
       let height = 1;
-      let focal = 500;
-      let horizon = 300;
-      let rain = [];
+      let horizon = 1;
+      let fieldY = 1;
+      let pixelRatio = 1;
       let time = 0;
       let last = performance.now();
-      let lastTelemetry = 0;
-      let speed = 9;
-      let steer = 0;
-      let targetSteer = 0;
-      let gridOffset = 0;
-      let boost = false;
-      let boostUntil = 0;
-      let boostGlow = 0;
-      let paused = false;
+      let animationFrame = 0;
+      let resizeTimer = 0;
       let reducedMotion = motionQuery.matches;
-      let pointer = null;
-      const camera = { x: 0, y: 3.2 };
+      let skyLayer;
+      let landLayer;
+      let textureLayer;
+      let vortices = [];
+      let stars = [];
+      let wheat = [];
 
-      function resetBuilding(building, initial) {
-        const side = Math.random() > 0.5 ? 1 : -1;
-        building.side = side;
-        building.w = 3 + Math.random() * 6;
-        building.d = 3 + Math.random() * 7;
-        building.h = 8 + Math.pow(Math.random(), 0.65) * 38;
-        building.x = side * (5.4 + building.w / 2 + Math.random() * 7);
-        building.z = initial ? 4 + Math.random() * (maxDepth - 4) : maxDepth + Math.random() * 25;
-        building.hue = hues[Math.floor(Math.random() * hues.length)];
-        building.seed = Math.random() * 1000;
-        building.sign = signs[Math.floor(Math.random() * signs.length)];
-        building.antenna = Math.random() > 0.62;
-        building.billboard = Math.random() > 0.88;
+      function randomGenerator(seed) {
+        let state = seed >>> 0;
+        return () => {
+          state = (state * 1664525 + 1013904223) >>> 0;
+          return state / 4294967296;
+        };
       }
 
-      function resetCar(car, initial) {
-        car.x = (Math.random() - 0.5) * 34;
-        car.y = 7 + Math.random() * 20;
-        car.z = initial ? 8 + Math.random() * 125 : maxDepth + Math.random() * 25;
-        car.speed = 4 + Math.random() * 8;
-        car.dir = Math.random() > 0.5 ? 1 : -1;
-        car.hue = Math.random() > 0.5 ? 185 : 325;
+      function makeLayer() {
+        const layer = document.createElement("canvas");
+        const ratio = Math.min(pixelRatio, 1.25);
+        layer.width = Math.round(width * ratio);
+        layer.height = Math.round(height * ratio);
+        const context = layer.getContext("2d");
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        context.lineCap = "round";
+        context.lineJoin = "round";
+        return { canvas: layer, context };
       }
 
-      function resetDrop(drop, initial) {
-        drop.x = Math.random() * width;
-        drop.y = initial ? Math.random() * height : -20 - Math.random() * 100;
-        drop.len = 8 + Math.random() * 22;
-        drop.speed = 280 + Math.random() * 420;
-        drop.alpha = 0.08 + Math.random() * 0.25;
+      function strokeCurve(context, x, y, angle, length, bend) {
+        const dx = Math.cos(angle) * length * 0.5;
+        const dy = Math.sin(angle) * length * 0.5;
+        const curveAngle = angle + Math.PI * 0.5;
+        context.beginPath();
+        context.moveTo(x - dx, y - dy);
+        context.quadraticCurveTo(
+          x + Math.cos(curveAngle) * bend,
+          y + Math.sin(curveAngle) * bend,
+          x + dx,
+          y + dy
+        );
+        context.stroke();
+      }
+
+      function flowAngle(x, y) {
+        let vx = 0.34;
+        let vy = Math.sin(x / width * 8 + y / horizon * 5) * 0.16;
+        for (const vortex of vortices) {
+          const dx = x - vortex.x;
+          const dy = y - vortex.y;
+          const distance = Math.sqrt(dx * dx + dy * dy) + 0.001;
+          const influence = Math.exp(-(distance * distance) / (vortex.radius * vortex.radius)) * vortex.strength;
+          vx += -dy / distance * influence;
+          vy += dx / distance * influence;
+        }
+        return Math.atan2(vy, vx);
+      }
+
+      function drawSpiral(context, cx, cy, radius, rotation) {
+        for (let band = 0; band < 6; band++) {
+          context.beginPath();
+          for (let i = 0; i <= 100; i++) {
+            const t = i / 100;
+            const angle = rotation + t * TAU * 1.42;
+            const r = radius * (0.1 + t * 0.9) + band * 2.2;
+            const x = cx + Math.cos(angle) * r * 1.3;
+            const y = cy + Math.sin(angle) * r * 0.64;
+            if (i === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+          }
+          context.strokeStyle = skyColors[(band + 2) % skyColors.length];
+          context.globalAlpha = 0.2 + band * 0.035;
+          context.lineWidth = 5.5 - band * 0.65;
+          context.stroke();
+        }
+        context.globalAlpha = 1;
+      }
+
+      function buildSky(context) {
+        const random = randomGenerator(1889);
+        const sky = context.createLinearGradient(0, 0, 0, horizon + 30);
+        sky.addColorStop(0, "#071a35");
+        sky.addColorStop(0.42, "#103b5d");
+        sky.addColorStop(0.78, "#245b70");
+        sky.addColorStop(1, "#6f8b7d");
+        context.fillStyle = sky;
+        context.fillRect(0, 0, width, horizon + 35);
+
+        const unit = Math.min(width, horizon);
+        vortices = [
+          { x: width * 0.28, y: horizon * 0.34, radius: unit * 0.34, strength: 1.45 },
+          { x: width * 0.72, y: horizon * 0.3, radius: unit * 0.28, strength: -1.25 },
+          { x: width * 0.82, y: horizon * 0.7, radius: unit * 0.24, strength: 1.1 }
+        ];
+
+        for (const vortex of vortices) {
+          const wash = context.createRadialGradient(vortex.x, vortex.y, 0, vortex.x, vortex.y, vortex.radius * 1.5);
+          wash.addColorStop(0, "rgba(70, 140, 150, 0.22)");
+          wash.addColorStop(0.55, "rgba(31, 83, 111, 0.12)");
+          wash.addColorStop(1, "rgba(7, 26, 53, 0)");
+          context.fillStyle = wash;
+          context.fillRect(0, 0, width, horizon + 30);
+        }
+
+        const count = Math.min(2800, Math.max(1000, Math.floor(width * horizon / 100)));
+        for (let i = 0; i < count; i++) {
+          const x = random() * width;
+          const y = random() * horizon;
+          const angle = flowAngle(x, y) + (random() - 0.5) * 0.28;
+          const length = 6 + random() * 24;
+          context.strokeStyle = skyColors[Math.floor(random() * skyColors.length)];
+          context.globalAlpha = 0.18 + random() * 0.46;
+          context.lineWidth = 0.55 + random() * 2.3;
+          strokeCurve(context, x, y, angle, length, (random() - 0.5) * length * 0.55);
+        }
+
+        context.globalAlpha = 1;
+        drawSpiral(context, width * 0.28, horizon * 0.34, unit * 0.24, -0.4);
+        drawSpiral(context, width * 0.72, horizon * 0.3, unit * 0.19, 2.2);
+        drawSpiral(context, width * 0.82, horizon * 0.7, unit * 0.15, 0.8);
+
+        for (let band = 0; band < 4; band++) {
+          const y = horizon * (0.16 + band * 0.19);
+          context.beginPath();
+          context.moveTo(-30, y);
+          context.bezierCurveTo(width * 0.25, y - 35, width * 0.55, y + 38, width + 30, y - 8);
+          context.strokeStyle = band % 2 ? "#7fa5a7" : "#0b2b4b";
+          context.globalAlpha = 0.2;
+          context.lineWidth = 9 - band;
+          context.stroke();
+          context.strokeStyle = "#d7d6b4";
+          context.globalAlpha = 0.13;
+          context.lineWidth = 1.4;
+          context.stroke();
+        }
+        context.globalAlpha = 1;
+      }
+
+      function hillY(x, base, amplitude, layer) {
+        return base + Math.sin(x / width * TAU * (1.15 + layer * 0.35) + layer * 1.8) * amplitude + Math.sin(x / width * TAU * 2.7 + layer) * amplitude * 0.24;
+      }
+
+      function drawVillage(context) {
+        const scale = clamp(Math.min(width, height) / 500, 0.65, 1.35);
+        const base = fieldY + 13 * scale;
+        const houses = [0.07, 0.17, 0.28, 0.39, 0.73, 0.83, 0.93];
+        context.lineJoin = "round";
+
+        for (let i = 0; i < houses.length; i++) {
+          const x = houses[i] * width;
+          const w = (20 + hash(i * 7) * 22) * scale;
+          const h = (15 + hash(i * 11) * 20) * scale;
+          context.fillStyle = i % 2 ? "#173b4a" : "#1b4650";
+          context.strokeStyle = "#497078";
+          context.lineWidth = 1.2;
+          context.fillRect(x - w / 2, base - h, w, h);
+          context.strokeRect(x - w / 2, base - h, w, h);
+          context.fillStyle = "#0a2239";
+          context.beginPath();
+          context.moveTo(x - w * 0.62, base - h);
+          context.lineTo(x, base - h - 13 * scale);
+          context.lineTo(x + w * 0.62, base - h);
+          context.closePath();
+          context.fill();
+          context.strokeStyle = "#315a68";
+          context.stroke();
+          context.fillStyle = "#f6c85f";
+          context.shadowColor = "#f6c85f";
+          context.shadowBlur = 8 * scale;
+          context.fillRect(x - w * 0.25, base - h * 0.62, Math.max(2, 3 * scale), Math.max(3, 5 * scale));
+          context.fillRect(x + w * 0.12, base - h * 0.62, Math.max(2, 3 * scale), Math.max(3, 5 * scale));
+          context.shadowBlur = 0;
+        }
+
+        const x = width * 0.57;
+        const towerW = 23 * scale;
+        const towerH = 62 * scale;
+        context.fillStyle = "#153746";
+        context.strokeStyle = "#54777a";
+        context.lineWidth = 1.4;
+        context.fillRect(x - towerW / 2, base - towerH, towerW, towerH);
+        context.strokeRect(x - towerW / 2, base - towerH, towerW, towerH);
+        context.fillStyle = "#0a2238";
+        context.beginPath();
+        context.moveTo(x - towerW * 0.72, base - towerH);
+        context.lineTo(x, base - towerH - 48 * scale);
+        context.lineTo(x + towerW * 0.72, base - towerH);
+        context.closePath();
+        context.fill();
+        context.stroke();
+        context.strokeStyle = "#d7c47a";
+        context.lineWidth = 1.2;
+        context.beginPath();
+        context.moveTo(x, base - towerH - 48 * scale);
+        context.lineTo(x, base - towerH - 62 * scale);
+        context.moveTo(x - 4 * scale, base - towerH - 56 * scale);
+        context.lineTo(x + 4 * scale, base - towerH - 56 * scale);
+        context.stroke();
+        context.fillStyle = "#ffd978";
+        context.shadowColor = "#ffd978";
+        context.shadowBlur = 10;
+        context.fillRect(x - 2 * scale, base - towerH * 0.62, 4 * scale, 8 * scale);
+        context.shadowBlur = 0;
+      }
+
+      function buildLand(context) {
+        const random = randomGenerator(1890);
+        const hillColors = ["#1a3d4b", "#285448", "#4f6039"];
+        for (let layer = 0; layer < 3; layer++) {
+          const base = horizon - 12 + layer * 18;
+          const amplitude = 22 + layer * 8;
+          context.beginPath();
+          context.moveTo(0, height);
+          context.lineTo(0, hillY(0, base, amplitude, layer));
+          for (let x = 0; x <= width + 8; x += 8) {
+            context.lineTo(x, hillY(x, base, amplitude, layer));
+          }
+          context.lineTo(width, height);
+          context.closePath();
+          context.fillStyle = hillColors[layer];
+          context.fill();
+          context.beginPath();
+          for (let x = 0; x <= width + 8; x += 8) {
+            const y = hillY(x, base, amplitude, layer);
+            if (x === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+          }
+          context.strokeStyle = layer === 2 ? "#7b7945" : "#4f7a78";
+          context.globalAlpha = 0.42;
+          context.lineWidth = 2.2;
+          context.stroke();
+        }
+        context.globalAlpha = 1;
+
+        const field = context.createLinearGradient(0, fieldY, 0, height);
+        field.addColorStop(0, "#52603b");
+        field.addColorStop(0.38, "#8c7138");
+        field.addColorStop(0.75, "#b57d39");
+        field.addColorStop(1, "#d49a45");
+        context.beginPath();
+        context.moveTo(0, height);
+        context.lineTo(0, fieldY);
+        for (let x = 0; x <= width + 8; x += 8) {
+          context.lineTo(x, fieldY + Math.sin(x / width * TAU * 1.7) * 6);
+        }
+        context.lineTo(width, height);
+        context.closePath();
+        context.fillStyle = field;
+        context.fill();
+        context.save();
+        context.clip();
+
+        const vanishingX = width * 0.53;
+        for (let i = -12; i <= 12; i++) {
+          const endX = width * 0.5 + i * width * 0.09;
+          context.beginPath();
+          context.moveTo(vanishingX + i * 1.5, fieldY);
+          context.quadraticCurveTo(vanishingX + (endX - vanishingX) * 0.35, fieldY + (height - fieldY) * 0.55, endX, height + 10);
+          context.strokeStyle = fieldColors[(i + 24) % fieldColors.length];
+          context.globalAlpha = 0.28;
+          context.lineWidth = 1 + (i % 3 + 3) % 3;
+          context.stroke();
+        }
+
+        const count = Math.min(2600, Math.max(900, Math.floor(width * (height - fieldY) / 85)));
+        for (let i = 0; i < count; i++) {
+          const y = fieldY + Math.pow(random(), 0.72) * (height - fieldY);
+          const depth = (y - fieldY) / (height - fieldY);
+          const x = random() * width;
+          const angle = Math.atan2(y - fieldY, x - vanishingX) + (random() - 0.5) * 0.55;
+          const length = 5 + depth * 20 + random() * 9;
+          context.strokeStyle = fieldColors[Math.floor(random() * fieldColors.length)];
+          context.globalAlpha = 0.25 + random() * 0.5;
+          context.lineWidth = 0.6 + depth * 2.1;
+          strokeCurve(context, x, y, angle, length, (random() - 0.5) * 8);
+        }
+        context.restore();
+        context.globalAlpha = 1;
+        drawVillage(context);
+      }
+
+      function buildTexture(context) {
+        const random = randomGenerator(1891);
+        const count = Math.min(2400, Math.max(700, Math.floor(width * height / 300)));
+        for (let i = 0; i < count; i++) {
+          const x = random() * width;
+          const y = random() * height;
+          context.strokeStyle = random() > 0.48 ? "#fff3c4" : "#061a2c";
+          context.globalAlpha = 0.025 + random() * 0.055;
+          context.lineWidth = 0.4 + random() * 0.8;
+          strokeCurve(context, x, y, random() * TAU, 2 + random() * 7, (random() - 0.5) * 2);
+        }
+        context.globalAlpha = 1;
+      }
+
+      function buildStars() {
+        const scale = clamp(Math.min(width, height) / 500, 0.7, 1.35);
+        const positions = [
+          [0.1, 0.2, 4.2], [0.34, 0.13, 5.2], [0.52, 0.25, 3.8],
+          [0.67, 0.12, 4.5], [0.88, 0.34, 5.4], [0.17, 0.52, 3.6],
+          [0.43, 0.48, 4.8], [0.62, 0.58, 3.5], [0.93, 0.67, 4.1],
+          [0.06, 0.72, 3.2], [0.36, 0.72, 3.8]
+        ];
+        stars = positions.map((position, index) => ({
+          x: position[0] * width,
+          y: position[1] * horizon,
+          radius: position[2] * scale,
+          phase: index * 1.73
+        }));
+      }
+
+      function buildWheat() {
+        const random = randomGenerator(1892);
+        const count = Math.min(160, Math.max(70, Math.floor(width / 3.5)));
+        wheat = [];
+        for (let i = 0; i < count; i++) {
+          const y = fieldY + Math.pow(random(), 0.55) * (height - fieldY);
+          const depth = (y - fieldY) / (height - fieldY);
+          wheat.push({
+            x: random() * width,
+            y,
+            depth,
+            length: (12 + depth * 45) * (0.72 + random() * 0.55),
+            phase: random() * TAU,
+            color: fieldColors[Math.floor(random() * fieldColors.length)]
+          });
+        }
       }
 
       function resize() {
         width = window.innerWidth;
         height = window.innerHeight;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        focal = Math.min(width, height) * 1.15;
-        horizon = height * 0.41;
-        const dropCount = Math.min(160, Math.max(55, Math.floor(width * height / 2500)));
-        rain = Array.from({ length: reducedMotion ? Math.floor(dropCount * 0.35) : dropCount }, () => {
-          const drop = {};
-          resetDrop(drop, true);
-          return drop;
-        });
+        horizon = height * 0.59;
+        fieldY = horizon + height * 0.035;
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
+        canvas.width = Math.round(width * pixelRatio);
+        canvas.height = Math.round(height * pixelRatio);
+        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+        skyLayer = makeLayer();
+        buildSky(skyLayer.context);
+        landLayer = makeLayer();
+        buildLand(landLayer.context);
+        textureLayer = makeLayer();
+        buildTexture(textureLayer.context);
+        buildStars();
+        buildWheat();
       }
 
-      function project(x, y, z) {
-        const scale = focal / Math.max(0.5, z);
-        return {
-          x: width * 0.5 + (x - camera.x) * scale,
-          y: horizon + (camera.y - y) * scale,
-          scale
-        };
+      function drawSkyCurrents() {
+        ctx.save();
+        ctx.lineCap = "round";
+        for (let i = 0; i < 4; i++) {
+          const y = horizon * (0.18 + i * 0.18);
+          ctx.beginPath();
+          ctx.moveTo(-40, y);
+          ctx.bezierCurveTo(width * 0.24, y - 42, width * 0.58, y + 44, width + 40, y - 12);
+          ctx.strokeStyle = i % 2 ? "#b7d0c2" : "#4f8f9b";
+          ctx.globalAlpha = 0.12;
+          ctx.lineWidth = 3 + i;
+          ctx.setLineDash([38, 28]);
+          ctx.lineDashOffset = -time * (3 + i * 0.4);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
-      function update(dt) {
-        time += dt;
-        const boosting = boost || time < boostUntil;
-        const cruisingSpeed = reducedMotion ? 3 : 9;
-        const targetSpeed = cruisingSpeed + (boosting ? (reducedMotion ? 2 : 15) : 0);
-        speed += (targetSpeed - speed) * Math.min(1, dt * 2.4);
-        steer += (targetSteer - steer) * Math.min(1, dt * 5);
-        camera.x = steer * 2.4;
-        boostGlow += ((boosting ? 1 : 0) - boostGlow) * Math.min(1, dt * 4);
-        gridOffset = (gridOffset + speed * dt) % 6;
-
-        for (const building of buildings) {
-          building.z -= speed * dt;
-          if (building.z < 2.6) resetBuilding(building, false);
-        }
-
-        for (const car of cars) {
-          car.z -= (speed * 0.32 + car.speed) * dt;
-          car.x += car.dir * dt * (1.5 + car.speed * 0.08);
-          if (car.z < 3 || Math.abs(car.x) > 45) resetCar(car, false);
-        }
-
-        for (const drop of rain) {
-          drop.x += (18 + speed * 1.8) * dt;
-          drop.y += drop.speed * dt * (0.65 + speed * 0.025);
-          if (drop.y > height + 30 || drop.x > width + 40) resetDrop(drop, false);
-        }
-      }
-
-      function drawSky() {
-        const sky = ctx.createLinearGradient(0, 0, 0, horizon + height * 0.18);
-        sky.addColorStop(0, "#02030c");
-        sky.addColorStop(0.46, "#090522");
-        sky.addColorStop(0.78, "#241035");
-        sky.addColorStop(1, "#7a214d");
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, width, height);
-
-        const glow = ctx.createRadialGradient(width * 0.72, horizon, 0, width * 0.72, horizon, width * 0.75);
-        glow.addColorStop(0, "rgba(255, 64, 159, 0.2)");
-        glow.addColorStop(0.45, "rgba(104, 44, 155, 0.08)");
-        glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      function drawStar(star) {
+        const pulse = reducedMotion ? 1 : 0.92 + Math.sin(time * 1.1 + star.phase) * 0.08;
+        const radius = star.radius * pulse;
+        const glow = ctx.createRadialGradient(star.x, star.y, 0, star.x, star.y, radius * 5.5);
+        glow.addColorStop(0, "rgba(255, 238, 164, 0.42)");
+        glow.addColorStop(0.28, "rgba(246, 200, 95, 0.18)");
+        glow.addColorStop(1, "rgba(246, 200, 95, 0)");
         ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, width, horizon + 80);
-      }
+        ctx.fillRect(star.x - radius * 5.5, star.y - radius * 5.5, radius * 11, radius * 11);
 
-      function drawSkyline() {
         ctx.save();
-        ctx.translate(-steer * 14, 0);
-        ctx.fillStyle = "#070614";
-        for (let i = 0; i < skyline.length; i++) {
-          const building = skyline[i];
-          const x = building.x * width;
-          const w = building.w * width + 1;
-          const h = building.h * Math.max(0.65, height / 800);
-          ctx.fillRect(x, horizon - h, w, h);
-          if (building.antenna) {
-            ctx.fillRect(x + w * 0.5, horizon - h - 12, 1, 12);
-            if (Math.sin(time * 2 + i) > 0.4) {
-              ctx.fillStyle = "rgba(255, 65, 105, 0.65)";
-              ctx.fillRect(x + w * 0.5 - 1, horizon - h - 13, 3, 2);
-              ctx.fillStyle = "#070614";
-            }
-          }
-        }
-        ctx.restore();
-      }
-
-      function drawHologram() {
-        const x = width * 0.79 - steer * 20;
-        const y = height * 0.25;
-        const size = Math.min(width, height) * 0.16;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.globalAlpha = 0.2 + Math.sin(time * 2.1) * 0.035;
-        ctx.strokeStyle = "#ff56c8";
-        ctx.fillStyle = "#ff8cda";
-        ctx.shadowColor = "#ff2ea6";
-        ctx.shadowBlur = 20;
-        ctx.lineWidth = 1;
-        for (let i = 0; i < 3; i++) {
+        for (let ring = 0; ring < 3; ring++) {
           ctx.beginPath();
-          ctx.ellipse(0, 0, size * (0.72 + i * 0.13), size * (1 + i * 0.08), 0, 0, TAU);
+          ctx.ellipse(star.x, star.y, radius * (1.8 + ring * 0.72), radius * (1.35 + ring * 0.52), star.phase * 0.08, 0, TAU);
+          ctx.strokeStyle = ring === 1 ? "#f6c85f" : "#d9ddb5";
+          ctx.globalAlpha = 0.58 - ring * 0.12;
+          ctx.lineWidth = 1.4 - ring * 0.25;
+          ctx.setLineDash([5 + ring * 2, 4 + ring]);
+          ctx.lineDashOffset = reducedMotion ? 0 : time * (ring % 2 ? 2.5 : -2);
           ctx.stroke();
         }
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.font = `${size * 1.3}px serif`;
-        ctx.fillText("夢", 0, -size * 0.08);
-        ctx.font = `${Math.max(7, size * 0.14)}px monospace`;
-        ctx.letterSpacing = "2px";
-        ctx.fillText("D R E A M", 0, size * 1.12);
-        ctx.globalAlpha *= 0.45;
-        for (let i = -4; i <= 4; i++) {
-          ctx.fillRect(-size, i * size * 0.18, size * 2, 1);
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#ffe8a3";
+        ctx.shadowColor = "#f6c85f";
+        ctx.shadowBlur = radius * 2.2;
+        ctx.beginPath();
+        for (let i = 0; i < 20; i++) {
+          const angle = i / 20 * TAU;
+          const r = radius * (0.88 + hash(i + star.phase) * 0.22);
+          const x = star.x + Math.cos(angle) * r;
+          const y = star.y + Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
         }
-        ctx.restore();
-      }
-
-      function drawBlimp() {
-        const x = width * 0.25 + Math.sin(time * 0.12) * width * 0.08 - steer * 25;
-        const y = height * 0.17 + Math.sin(time * 0.7) * 3;
-        const size = Math.min(width, height) * 0.12;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.fillStyle = "rgba(4, 7, 17, 0.9)";
-        ctx.strokeStyle = "rgba(104, 225, 255, 0.35)";
-        ctx.lineWidth = 1;
-        ctx.shadowColor = "#58dfff";
-        ctx.shadowBlur = 10;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, size * 1.8, size * 0.55, -0.05, 0, TAU);
-        ctx.fill();
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = "#080b17";
-        ctx.fillRect(-size * 0.55, size * 0.45, size * 1.1, size * 0.22);
-        ctx.fillStyle = "rgba(255, 78, 184, 0.75)";
-        ctx.font = `${Math.max(6, size * 0.15)}px monospace`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("NEO CITY", 0, 0);
-        ctx.fillStyle = Math.sin(time * 4) > 0 ? "#ff4b78" : "#451126";
-        ctx.beginPath();
-        ctx.arc(-size * 1.45, size * 0.42, 1.5, 0, TAU);
-        ctx.arc(size * 1.45, size * 0.42, 1.5, 0, TAU);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      function drawGround() {
-        const ground = ctx.createLinearGradient(0, horizon, 0, height);
-        ground.addColorStop(0, "#0b0718");
-        ground.addColorStop(0.45, "#050711");
-        ground.addColorStop(1, "#02030a");
-        ctx.fillStyle = ground;
-        ctx.fillRect(0, horizon, width, height - horizon);
-
-        const nearLeft = project(-5, 0, 2.4);
-        const nearRight = project(5, 0, 2.4);
-        const farLeft = project(-5, 0, maxDepth);
-        const farRight = project(5, 0, maxDepth);
-        ctx.fillStyle = "#040610";
-        ctx.beginPath();
-        ctx.moveTo(nearLeft.x, nearLeft.y);
-        ctx.lineTo(farLeft.x, farLeft.y);
-        ctx.lineTo(farRight.x, farRight.y);
-        ctx.lineTo(nearRight.x, nearRight.y);
         ctx.closePath();
         ctx.fill();
-
-        ctx.lineWidth = 0.7;
-        for (let x = -30; x <= 30; x += 5) {
-          const near = project(x, 0, 2.4);
-          const far = project(x, 0, maxDepth);
-          ctx.strokeStyle = "rgba(91, 101, 169, 0.12)";
-          ctx.beginPath();
-          ctx.moveTo(near.x, near.y);
-          ctx.lineTo(far.x, far.y);
-          ctx.stroke();
-        }
-
-        for (let i = 0; i < 27; i++) {
-          const z = 2.5 + i * 6 - gridOffset;
-          if (z < 2.5 || z > maxDepth) continue;
-          const left = project(-40, 0, z);
-          const right = project(40, 0, z);
-          ctx.strokeStyle = `rgba(91, 150, 190, ${0.15 * (1 - z / maxDepth)})`;
-          ctx.beginPath();
-          ctx.moveTo(left.x, left.y);
-          ctx.lineTo(right.x, right.y);
-          ctx.stroke();
-        }
-
-        ctx.strokeStyle = "rgba(120, 240, 255, 0.2)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (const x of [-1.7, 1.7]) {
-          for (let z = 4; z < maxDepth; z += 8) {
-            const near = project(x, 0, z);
-            const far = project(x, 0, z + 3);
-            ctx.moveTo(near.x, near.y);
-            ctx.lineTo(far.x, far.y);
-          }
-        }
-        ctx.stroke();
-
-        ctx.save();
-        ctx.lineWidth = 1.4;
-        ctx.shadowBlur = 12;
-        ctx.strokeStyle = "rgba(61, 225, 255, 0.65)";
-        ctx.shadowColor = "#27dffc";
-        ctx.beginPath();
-        ctx.moveTo(nearLeft.x, nearLeft.y);
-        ctx.lineTo(farLeft.x, farLeft.y);
-        ctx.stroke();
-        ctx.strokeStyle = "rgba(255, 55, 174, 0.6)";
-        ctx.shadowColor = "#ff2ea6";
-        ctx.beginPath();
-        ctx.moveTo(nearRight.x, nearRight.y);
-        ctx.lineTo(farRight.x, farRight.y);
-        ctx.stroke();
         ctx.restore();
       }
 
-      function drawCar(car) {
-        const p = project(car.x, car.y, car.z);
-        const trail = project(car.x - car.dir * 2.5, car.y, car.z + 1.8);
-        const alpha = clamp(1 - car.z / (maxDepth * 1.1), 0, 1);
-        const size = clamp(p.scale * 0.12, 0.8, 8);
-        if (p.x < -30 || p.x > width + 30 || p.y < -30 || p.y > height + 30) return;
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = `hsla(${car.hue}, 100%, 72%, 0.65)`;
-        ctx.fillStyle = `hsl(${car.hue}, 100%, 82%)`;
-        ctx.shadowColor = `hsl(${car.hue}, 100%, 65%)`;
-        ctx.shadowBlur = size * 2;
-        ctx.lineWidth = Math.max(0.6, size * 0.35);
-        ctx.beginPath();
-        ctx.moveTo(trail.x, trail.y);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, size * 1.8, size * 0.55, 0, 0, TAU);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      function drawBuilding(building) {
-        const z = building.z;
-        const farZ = z + building.d;
-        const alpha = clamp(1 - z / (maxDepth * 1.15), 0.06, 1);
-        const nl = project(building.x - building.w / 2, 0, z);
-        const nr = project(building.x + building.w / 2, 0, z);
-        const ntl = project(building.x - building.w / 2, building.h, z);
-        const ntr = project(building.x + building.w / 2, building.h, z);
-        const innerX = building.side < 0 ? building.x + building.w / 2 : building.x - building.w / 2;
-        const fit = project(innerX, 0, farZ);
-        const fitTop = project(innerX, building.h, farZ);
-        const nit = project(innerX, building.h, z);
-        const nib = project(innerX, 0, z);
-        const minX = Math.min(nl.x, nr.x, fit.x);
-        const maxX = Math.max(nl.x, nr.x, fit.x);
-        if (maxX < -80 || minX > width + 80) return;
-
-        const left = Math.min(nl.x, nr.x);
-        const right = Math.max(nl.x, nr.x);
-        const top = Math.min(ntl.y, ntr.y);
-        const bottom = Math.max(nl.y, nr.y);
-        const fw = right - left;
-        const fh = bottom - top;
-        const edge = `hsla(${building.hue}, 100%, 70%, 0.72)`;
+      function drawMoon() {
+        const x = width * 0.82;
+        const y = horizon * 0.18;
+        const radius = clamp(Math.min(width, height) * 0.055, 18, 38);
+        const glow = ctx.createRadialGradient(x, y, radius * 0.2, x, y, radius * 4);
+        glow.addColorStop(0, "rgba(255, 221, 112, 0.38)");
+        glow.addColorStop(0.45, "rgba(246, 200, 95, 0.12)");
+        glow.addColorStop(1, "rgba(246, 200, 95, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(x - radius * 4, y - radius * 4, radius * 8, radius * 8);
 
         ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = `hsl(${building.hue}, 48%, 4%)`;
+        ctx.strokeStyle = "#f6d77a";
+        ctx.globalAlpha = 0.5;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([9, 7]);
+        ctx.lineDashOffset = reducedMotion ? 0 : -time * 2;
+        for (let i = 0; i < 2; i++) {
+          ctx.beginPath();
+          ctx.ellipse(x, y, radius * (1.45 + i * 0.42), radius * (1.45 + i * 0.42), -0.2, 0, TAU);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#ffdf78";
+        ctx.shadowColor = "#f6c85f";
+        ctx.shadowBlur = 18;
         ctx.beginPath();
-        ctx.moveTo(nit.x, nit.y);
-        ctx.lineTo(fitTop.x, fitTop.y);
-        ctx.lineTo(fit.x, fit.y);
-        ctx.lineTo(nib.x, nib.y);
+        ctx.moveTo(x + radius * 0.35, y - radius);
+        ctx.bezierCurveTo(x - radius * 1.08, y - radius * 0.9, x - radius * 1.08, y + radius * 0.9, x + radius * 0.35, y + radius);
+        ctx.bezierCurveTo(x - radius * 0.34, y + radius * 0.55, x - radius * 0.34, y - radius * 0.55, x + radius * 0.35, y - radius);
         ctx.closePath();
         ctx.fill();
-
-        ctx.fillStyle = `hsl(${building.hue}, 42%, 8%)`;
-        ctx.fillRect(left, top, fw, fh);
-
-        if (fw > 8 && fh > 12 && z < 95) {
-          const cols = Math.min(6, Math.max(2, Math.round(building.w * 0.8)));
-          const rows = Math.min(12, Math.max(4, Math.round(building.h * 0.28)));
-          const ww = clamp(fw / cols * 0.28, 0.5, 12);
-          const hh = clamp(fh / rows * 0.2, 0.5, 7);
-          for (let row = 0; row < rows; row++) {
-            for (let col = 0; col < cols; col++) {
-              const seed = building.seed + row * 13 + col * 7;
-              if (hash(seed) < 0.53) continue;
-              const x = left + fw * (col + 0.5) / cols;
-              const y = top + fh * (row + 0.5) / rows;
-              const warm = hash(seed + 91) > 0.9;
-              const flicker = hash(seed + Math.floor(time * 1.5) * 0.17) > 0.025 ? 1 : 0.2;
-              ctx.fillStyle = warm ? `hsla(42, 100%, 72%, ${0.72 * flicker})` : `hsla(${building.hue}, 100%, 76%, ${0.68 * flicker})`;
-              ctx.fillRect(x - ww / 2, y - hh / 2, ww, hh);
-            }
-          }
-        }
-
-        ctx.strokeStyle = edge;
-        ctx.lineWidth = clamp(nl.scale * 0.018, 0.45, 2);
-        ctx.shadowColor = edge;
-        ctx.shadowBlur = z < 38 ? 10 : 0;
-        ctx.beginPath();
-        ctx.moveTo(ntl.x, ntl.y);
-        ctx.lineTo(ntr.x, ntr.y);
-        ctx.lineTo(nr.x, nr.y);
-        ctx.moveTo(ntl.x, ntl.y);
-        ctx.lineTo(nl.x, nl.y);
+        ctx.strokeStyle = "#fff0b0";
+        ctx.lineWidth = 1.5;
         ctx.stroke();
-        ctx.shadowBlur = 0;
+        ctx.restore();
+      }
 
-        if (building.antenna && z < 85) {
-          const base = project(building.x, building.h, z);
-          const tip = project(building.x, building.h + 3 + building.h * 0.08, z);
-          ctx.strokeStyle = "rgba(150, 180, 205, 0.5)";
-          ctx.lineWidth = 0.8;
+      function cypressPath(context, x, base, treeHeight, treeWidth, sway) {
+        context.beginPath();
+        context.moveTo(x - treeWidth * 0.55, base);
+        context.bezierCurveTo(x - treeWidth * 0.72, base - treeHeight * 0.22, x - treeWidth * 0.34 + sway * 0.4, base - treeHeight * 0.55, x + sway, base - treeHeight);
+        context.bezierCurveTo(x + treeWidth * 0.12 + sway * 0.7, base - treeHeight * 0.72, x + treeWidth * 0.72, base - treeHeight * 0.25, x + treeWidth * 0.55, base);
+        context.quadraticCurveTo(x, base + treeHeight * 0.025, x - treeWidth * 0.55, base);
+        context.closePath();
+      }
+
+      function drawCypress(x, base, treeHeight, treeWidth, seed) {
+        const sway = reducedMotion ? 0 : Math.sin(time * 0.45 + seed) * treeHeight * 0.012;
+        ctx.save();
+        cypressPath(ctx, x, base, treeHeight, treeWidth, sway);
+        const fill = ctx.createLinearGradient(x - treeWidth, base, x + treeWidth, base - treeHeight);
+        fill.addColorStop(0, "#082a2c");
+        fill.addColorStop(0.55, "#174638");
+        fill.addColorStop(1, "#0b3240");
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = "#315b4a";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.clip();
+
+        for (let i = 0; i < 38; i++) {
+          const t = hash(seed + i * 3.1);
+          const y = base - t * treeHeight;
+          const spread = treeWidth * (1 - t) * 1.25;
+          const strokeX = x + (hash(seed + i * 7.7) - 0.5) * spread + sway * t;
+          const length = treeHeight * (0.035 + hash(seed + i * 4.3) * 0.09);
+          const angle = -Math.PI * 0.5 + (hash(seed + i * 9.2) - 0.5) * 0.75;
+          ctx.strokeStyle = cypressColors[i % cypressColors.length];
+          ctx.globalAlpha = 0.42 + hash(seed + i) * 0.42;
+          ctx.lineWidth = 1 + hash(seed + i * 2) * 2.8;
+          strokeCurve(ctx, strokeX, y, angle, length, (hash(seed + i * 5) - 0.5) * 12);
+        }
+        ctx.restore();
+      }
+
+      function drawWheat() {
+        ctx.save();
+        ctx.lineCap = "round";
+        for (const stalk of wheat) {
+          const sway = reducedMotion ? 0 : Math.sin(time * 0.85 + stalk.phase) * (2 + stalk.depth * 7);
+          const topX = stalk.x + sway;
+          const topY = stalk.y - stalk.length;
+          ctx.strokeStyle = stalk.color;
+          ctx.globalAlpha = 0.42 + stalk.depth * 0.48;
+          ctx.lineWidth = 0.65 + stalk.depth * 1.35;
           ctx.beginPath();
-          ctx.moveTo(base.x, base.y);
-          ctx.lineTo(tip.x, tip.y);
+          ctx.moveTo(stalk.x, stalk.y);
+          ctx.quadraticCurveTo(stalk.x + sway * 0.25, stalk.y - stalk.length * 0.55, topX, topY);
           ctx.stroke();
-          if (Math.sin(time * 3 + building.seed) > 0) {
-            ctx.fillStyle = "#ff416c";
-            ctx.shadowColor = "#ff416c";
-            ctx.shadowBlur = 8;
+          ctx.lineWidth = 0.55 + stalk.depth;
+          for (let i = 0; i < 3; i++) {
+            const offset = (i - 1) * (1.5 + stalk.depth * 2);
             ctx.beginPath();
-            ctx.arc(tip.x, tip.y, clamp(tip.scale * 0.08, 1, 3), 0, TAU);
-            ctx.fill();
-            ctx.shadowBlur = 0;
+            ctx.moveTo(topX, topY + i * 2.5);
+            ctx.lineTo(topX + offset + sway * 0.15, topY - 4 - stalk.depth * 4 + i * 2);
+            ctx.stroke();
           }
-        }
-
-        if (building.billboard && fw > 40 && fh > 80 && z < 80) {
-          const by = top + fh * 0.27;
-          const bh = fh * 0.27;
-          ctx.fillStyle = `hsla(${building.hue}, 90%, 55%, 0.2)`;
-          ctx.fillRect(left + fw * 0.08, by, fw * 0.84, bh);
-          ctx.strokeStyle = edge;
-          ctx.lineWidth = 1;
-          ctx.strokeRect(left + fw * 0.08, by, fw * 0.84, bh);
-          ctx.fillStyle = "#f4eaff";
-          ctx.shadowColor = edge;
-          ctx.shadowBlur = 14;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.font = `700 ${clamp(fw * 0.09, 8, 24)}px sans-serif`;
-          ctx.fillText("NOSTALGIA", left + fw * 0.5, by + bh * 0.42, fw * 0.76);
-          ctx.font = `${clamp(fw * 0.035, 5, 9)}px monospace`;
-          ctx.fillText("A NEW LIFE AWAITS", left + fw * 0.5, by + bh * 0.72, fw * 0.72);
-          ctx.shadowBlur = 0;
-        } else if (building.sign && fw > 24 && fh > 35 && z < 65) {
-          const sy = top + fh * 0.1;
-          const sh = clamp(fh * 0.1, 5, 22);
-          ctx.fillStyle = `hsla(${building.hue}, 95%, 58%, 0.72)`;
-          ctx.shadowColor = edge;
-          ctx.shadowBlur = 12;
-          ctx.fillRect(left + fw * 0.1, sy, fw * 0.8, sh);
-          ctx.fillStyle = "#f2fdff";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.font = `700 ${clamp(sh * 0.58, 6, 14)}px monospace`;
-          ctx.fillText(building.sign, left + fw * 0.5, sy + sh * 0.54, fw * 0.72);
-          ctx.shadowBlur = 0;
-        }
-
-        ctx.restore();
-      }
-
-      function drawBoost() {
-        if (boostGlow < 0.02) return;
-        ctx.save();
-        ctx.globalAlpha = boostGlow * 0.24;
-        ctx.strokeStyle = "#c4f8ff";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (let i = 0; i < 26; i++) {
-          const angle = hash(i * 5.3) * TAU;
-          const inner = height * (0.08 + hash(i * 2.1) * 0.18);
-          const outer = inner + height * (0.18 + boostGlow * 0.28);
-          const x = width * 0.5;
-          const y = horizon;
-          ctx.moveTo(x + Math.cos(angle) * inner, y + Math.sin(angle) * inner);
-          ctx.lineTo(x + Math.cos(angle) * outer, y + Math.sin(angle) * outer);
-        }
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      function drawRain() {
-        ctx.save();
-        ctx.strokeStyle = "#b9e7ff";
-        ctx.lineWidth = 0.75;
-        for (const drop of rain) {
-          ctx.globalAlpha = drop.alpha;
-          ctx.beginPath();
-          ctx.moveTo(drop.x, drop.y);
-          ctx.lineTo(drop.x - drop.len * 0.22, drop.y + drop.len);
-          ctx.stroke();
         }
         ctx.restore();
       }
 
       function draw() {
-        drawSky();
-        drawSkyline();
-        drawHologram();
-        drawBlimp();
-        drawGround();
-        const orderedCars = cars.slice().sort((a, b) => b.z - a.z);
-        for (const car of orderedCars) drawCar(car);
-        const orderedBuildings = buildings.slice().sort((a, b) => (b.z + b.d) - (a.z + a.d));
-        for (const building of orderedBuildings) drawBuilding(building);
-        drawBoost();
-        drawRain();
+        ctx.drawImage(skyLayer.canvas, 0, 0, width, height);
+        drawSkyCurrents();
+        for (const star of stars) drawStar(star);
+        drawMoon();
+        ctx.drawImage(landLayer.canvas, 0, 0, width, height);
+        drawCypress(width * 0.15, height * 1.02, height * 0.58, Math.min(width * 0.22, height * 0.18), 11);
+        drawCypress(width * 0.89, height * 0.89, height * 0.3, Math.min(width * 0.12, height * 0.12), 29);
+        drawWheat();
+        ctx.save();
+        ctx.globalCompositeOperation = "soft-light";
+        ctx.globalAlpha = 0.5;
+        ctx.drawImage(textureLayer.canvas, 0, 0, width, height);
+        ctx.restore();
       }
 
       function frame(now) {
-        const dt = Math.min(0.04, Math.max(0, (now - last) / 1000));
+        const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
         last = now;
-        if (!paused) update(dt);
+        if (!reducedMotion) time += dt * 0.72;
         draw();
-        if (now - lastTelemetry > 120) {
-          speedLabel.textContent = String(Math.round(speed * 7)).padStart(3, "0");
-          lastTelemetry = now;
-        }
-        requestAnimationFrame(frame);
+        if (!reducedMotion) animationFrame = requestAnimationFrame(frame);
+        else animationFrame = 0;
       }
 
-      function triggerBoost() {
-        if (!paused) boostUntil = time + (reducedMotion ? 0.5 : 1.4);
+      function startAnimation() {
+        if (animationFrame) cancelAnimationFrame(animationFrame);
+        last = performance.now();
+        animationFrame = requestAnimationFrame(frame);
       }
-
-      function setBoost(value) {
-        boost = value;
-        boostButton.classList.toggle("active", value);
-      }
-
-      canvas.addEventListener("pointerdown", event => {
-        canvas.setPointerCapture(event.pointerId);
-        pointer = {
-          id: event.pointerId,
-          startX: event.clientX,
-          startY: event.clientY,
-          steer: targetSteer,
-          at: performance.now()
-        };
-      });
-
-      canvas.addEventListener("pointermove", event => {
-        if (!pointer || pointer.id !== event.pointerId) return;
-        const dx = event.clientX - pointer.startX;
-        targetSteer = clamp(pointer.steer + dx / (width * 0.22), -1, 1);
-      });
-
-      canvas.addEventListener("pointerup", event => {
-        if (!pointer || pointer.id !== event.pointerId) return;
-        const distance = Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY);
-        if (performance.now() - pointer.at < 300 && distance < 12) triggerBoost();
-        targetSteer = 0;
-        pointer = null;
-      });
-
-      canvas.addEventListener("pointercancel", () => {
-        pointer = null;
-        targetSteer = 0;
-      });
-
-      canvas.addEventListener("contextmenu", event => event.preventDefault());
-
-      boostButton.addEventListener("pointerdown", event => {
-        event.preventDefault();
-        boostButton.setPointerCapture(event.pointerId);
-        setBoost(true);
-      });
-
-      boostButton.addEventListener("pointerup", () => setBoost(false));
-      boostButton.addEventListener("pointercancel", () => setBoost(false));
-      boostButton.addEventListener("lostpointercapture", () => setBoost(false));
-      boostButton.addEventListener("click", event => {
-        if (event.detail === 0) triggerBoost();
-      });
-
-      pauseButton.addEventListener("click", () => {
-        paused = !paused;
-        setBoost(false);
-        pauseButton.textContent = paused ? "▶" : "Ⅱ";
-        pauseButton.setAttribute("aria-label", paused ? "Resume animation" : "Pause animation");
-        pauseButton.setAttribute("aria-pressed", String(paused));
-      });
 
       document.addEventListener("visibilitychange", () => {
-        last = performance.now();
+        if (document.hidden) {
+          if (animationFrame) cancelAnimationFrame(animationFrame);
+          animationFrame = 0;
+        } else {
+          startAnimation();
+        }
       });
 
-      window.addEventListener("resize", resize, { passive: true });
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          resize();
+          startAnimation();
+        }, 120);
+      }, { passive: true });
+
       if (motionQuery.addEventListener) {
         motionQuery.addEventListener("change", event => {
           reducedMotion = event.matches;
-          resize();
-        });
-      }
-
-      for (let i = 0; i < 72; i++) {
-        const building = {};
-        resetBuilding(building, true);
-        buildings.push(building);
-      }
-
-      for (let i = 0; i < 7; i++) {
-        const car = {};
-        resetCar(car, true);
-        cars.push(car);
-      }
-
-      for (let i = 0; i < 48; i++) {
-        skyline.push({
-          x: i / 47,
-          w: 0.015 + hash(i * 3) * 0.035,
-          h: 20 + hash(i * 7) * 100,
-          antenna: hash(i * 11) > 0.72
+          startAnimation();
         });
       }
 
       resize();
-      requestAnimationFrame(frame);
+      startAnimation();
     })();
   </script>
 </body>
