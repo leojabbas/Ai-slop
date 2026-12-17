@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05010d">
+  <title>Neo City — Pseudo 3D</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #03010a;
+      color: #ecfbff;
+      font-synthesis: none;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #03010a;
+    }
+
+    body {
+      position: fixed;
+      inset: 0;
+      overscroll-behavior: none;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .fx,
+    .hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .scanlines {
+      background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 4px);
+      opacity: 0.45;
+    }
+
+    .vignette {
+      background: radial-gradient(circle at 50% 43%, transparent 35%, rgba(0, 0, 0, 0.58) 115%);
+    }
+
+    .hud {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+    }
+
+    .top,
+    .bottom {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .bottom {
+      align-items: flex-end;
+    }
+
+    .eyebrow,
+    .telemetry,
+    .hint,
+    button {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+    }
+
+    .eyebrow {
+      margin-bottom: 7px;
+      color: #76f7ff;
+      font-size: 9px;
+      text-shadow: 0 0 12px rgba(68, 238, 255, 0.8);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(27px, 8vw, 52px);
+      font-weight: 850;
+      line-height: 0.88;
+      letter-spacing: -0.065em;
+      text-shadow: 0 0 24px rgba(107, 231, 255, 0.25);
+    }
+
+    h1 span {
+      color: #ff4eb8;
+      text-shadow: 0 0 18px rgba(255, 42, 170, 0.65);
+    }
+
+    .telemetry {
+      flex: none;
+      padding-top: 2px;
+      color: rgba(222, 248, 255, 0.68);
+      font-size: 9px;
+      line-height: 1.8;
+      text-align: right;
+      text-shadow: 0 1px 8px #000;
+    }
+
+    .telemetry b {
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .live {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      margin-right: 5px;
+      border-radius: 50%;
+      background: #62f6ff;
+      box-shadow: 0 0 9px #62f6ff;
+      animation: blink 2.4s infinite;
+    }
+
+    .hint {
+      max-width: 190px;
+      padding-bottom: 4px;
+      color: rgba(221, 244, 255, 0.52);
+      font-size: 8px;
+      line-height: 1.7;
+      text-shadow: 0 1px 8px #000;
+    }
+
+    .hint strong {
+      display: block;
+      margin-bottom: 3px;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    .controls {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(119, 238, 255, 0.38);
+      color: #e9fdff;
+      background: rgba(5, 10, 24, 0.52);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+
+    #pause {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      font-size: 15px;
+    }
+
+    #boost {
+      width: 76px;
+      height: 76px;
+      border-color: rgba(255, 78, 184, 0.65);
+      border-radius: 50%;
+      background: rgba(42, 5, 35, 0.5);
+      box-shadow: inset 0 0 18px rgba(255, 45, 170, 0.12), 0 0 20px rgba(255, 45, 170, 0.1);
+      font-size: 9px;
+      font-weight: 700;
+      transition: background 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+    }
+
+    #boost.active,
+    #boost:active {
+      transform: scale(0.94);
+      background: rgba(255, 45, 170, 0.3);
+      box-shadow: inset 0 0 22px rgba(255, 95, 196, 0.28), 0 0 28px rgba(255, 45, 170, 0.42);
+    }
+
+    @keyframes blink {
+      0%, 45%, 100% { opacity: 1; }
+      50%, 55% { opacity: 0.25; }
+    }
+
+    @media (max-height: 500px) {
+      .hud {
+        padding-top: calc(10px + env(safe-area-inset-top));
+        padding-bottom: calc(10px + env(safe-area-inset-bottom));
+      }
+
+      .hint {
+        display: none;
+      }
+
+      #boost {
+        width: 62px;
+        height: 62px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .live {
+        animation: none;
+      }
+
+      #boost {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" role="img" aria-label="An animated pseudo-3D flight through a rainy neon megacity">
+    Your browser needs canvas support to display this scene.
+  </canvas>
+  <div class="fx scanlines"></div>
+  <div class="fx vignette"></div>
+  <main class="hud">
+    <header class="top">
+      <div>
+        <div class="eyebrow">Outer districts · 2049</div>
+        <h1>NEO<span>//</span>CITY</h1>
+      </div>
+      <div class="telemetry">
+        <div><span class="live"></span>Live feed</div>
+        <div>Alt <b>024m</b></div>
+        <div>Spd <b id="speed">063</b></div>
+        <div>Sector <b>09-A</b></div>
+      </div>
+    </header>
+    <footer class="bottom">
+      <div class="hint">
+        <strong>Drag to steer · Tap to boost</strong>
+        Autonomous flight enabled<br>
+        Atmospheric conditions: acid rain
+      </div>
+      <div class="controls">
+        <button id="pause" type="button" aria-label="Pause animation" aria-pressed="false">Ⅱ</button>
+        <button id="boost" type="button" aria-label="Boost flight speed">Boost</button>
+      </div>
+    </footer>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("scene");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const speedLabel = document.getElementById("speed");
+      const pauseButton = document.getElementById("pause");
+      const boostButton = document.getElementById("boost");
+      const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const TAU = Math.PI * 2;
+      const maxDepth = 150;
+      const buildings = [];
+      const cars = [];
+      const skyline = [];
+      const signs = ["RAMEN", "HOTEL", "電氣", "CLUB", "24H", "未来", "NOODLE", "夢"];
+      const hues = [185, 195, 265, 285, 315, 335];
+      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+      const hash = value => Math.abs(Math.sin(value * 12.9898 + 78.233) * 43758.5453) % 1;
+
+      let width = 1;
+      let height = 1;
+      let focal = 500;
+      let horizon = 300;
+      let rain = [];
+      let time = 0;
+      let last = performance.now();
+      let lastTelemetry = 0;
+      let speed = 9;
+      let steer = 0;
+      let targetSteer = 0;
+      let gridOffset = 0;
+      let boost = false;
+      let boostUntil = 0;
+      let boostGlow = 0;
+      let paused = false;
+      let reducedMotion = motionQuery.matches;
+      let pointer = null;
+      const camera = { x: 0, y: 3.2 };
+
+      function resetBuilding(building, initial) {
+        const side = Math.random() > 0.5 ? 1 : -1;
+        building.side = side;
+        building.w = 3 + Math.random() * 6;
+        building.d = 3 + Math.random() * 7;
+        building.h = 8 + Math.pow(Math.random(), 0.65) * 38;
+        building.x = side * (5.4 + building.w / 2 + Math.random() * 7);
+        building.z = initial ? 4 + Math.random() * (maxDepth - 4) : maxDepth + Math.random() * 25;
+        building.hue = hues[Math.floor(Math.random() * hues.length)];
+        building.seed = Math.random() * 1000;
+        building.sign = signs[Math.floor(Math.random() * signs.length)];
+        building.antenna = Math.random() > 0.62;
+        building.billboard = Math.random() > 0.88;
+      }
+
+      function resetCar(car, initial) {
+        car.x = (Math.random() - 0.5) * 34;
+        car.y = 7 + Math.random() * 20;
+        car.z = initial ? 8 + Math.random() * 125 : maxDepth + Math.random() * 25;
+        car.speed = 4 + Math.random() * 8;
+        car.dir = Math.random() > 0.5 ? 1 : -1;
+        car.hue = Math.random() > 0.5 ? 185 : 325;
+      }
+
+      function resetDrop(drop, initial) {
+        drop.x = Math.random() * width;
+        drop.y = initial ? Math.random() * height : -20 - Math.random() * 100;
+        drop.len = 8 + Math.random() * 22;
+        drop.speed = 280 + Math.random() * 420;
+        drop.alpha = 0.08 + Math.random() * 0.25;
+      }
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        focal = Math.min(width, height) * 1.15;
+        horizon = height * 0.41;
+        const dropCount = Math.min(160, Math.max(55, Math.floor(width * height / 2500)));
+        rain = Array.from({ length: reducedMotion ? Math.floor(dropCount * 0.35) : dropCount }, () => {
+          const drop = {};
+          resetDrop(drop, true);
+          return drop;
+        });
+      }
+
+      function project(x, y, z) {
+        const scale = focal / Math.max(0.5, z);
+        return {
+          x: width * 0.5 + (x - camera.x) * scale,
+          y: horizon + (camera.y - y) * scale,
+          scale
+        };
+      }
+
+      function update(dt) {
+        time += dt;
+        const boosting = boost || time < boostUntil;
+        const cruisingSpeed = reducedMotion ? 3 : 9;
+        const targetSpeed = cruisingSpeed + (boosting ? (reducedMotion ? 2 : 15) : 0);
+        speed += (targetSpeed - speed) * Math.min(1, dt * 2.4);
+        steer += (targetSteer - steer) * Math.min(1, dt * 5);
+        camera.x = steer * 2.4;
+        boostGlow += ((boosting ? 1 : 0) - boostGlow) * Math.min(1, dt * 4);
+        gridOffset = (gridOffset + speed * dt) % 6;
+
+        for (const building of buildings) {
+          building.z -= speed * dt;
+          if (building.z < 2.6) resetBuilding(building, false);
+        }
+
+        for (const car of cars) {
+          car.z -= (speed * 0.32 + car.speed) * dt;
+          car.x += car.dir * dt * (1.5 + car.speed * 0.08);
+          if (car.z < 3 || Math.abs(car.x) > 45) resetCar(car, false);
+        }
+
+        for (const drop of rain) {
+          drop.x += (18 + speed * 1.8) * dt;
+          drop.y += drop.speed * dt * (0.65 + speed * 0.025);
+          if (drop.y > height + 30 || drop.x > width + 40) resetDrop(drop, false);
+        }
+      }
+
+      function drawSky() {
+        const sky = ctx.createLinearGradient(0, 0, 0, horizon + height * 0.18);
+        sky.addColorStop(0, "#02030c");
+        sky.addColorStop(0.46, "#090522");
+        sky.addColorStop(0.78, "#241035");
+        sky.addColorStop(1, "#7a214d");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+
+        const glow = ctx.createRadialGradient(width * 0.72, horizon, 0, width * 0.72, horizon, width * 0.75);
+        glow.addColorStop(0, "rgba(255, 64, 159, 0.2)");
+        glow.addColorStop(0.45, "rgba(104, 44, 155, 0.08)");
+        glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, width, horizon + 80);
+      }
+
+      function drawSkyline() {
+        ctx.save();
+        ctx.translate(-steer * 14, 0);
+        ctx.fillStyle = "#070614";
+        for (let i = 0; i < skyline.length; i++) {
+          const building = skyline[i];
+          const x = building.x * width;
+          const w = building.w * width + 1;
+          const h = building.h * Math.max(0.65, height / 800);
+          ctx.fillRect(x, horizon - h, w, h);
+          if (building.antenna) {
+            ctx.fillRect(x + w * 0.5, horizon - h - 12, 1, 12);
+            if (Math.sin(time * 2 + i) > 0.4) {
+              ctx.fillStyle = "rgba(255, 65, 105, 0.65)";
+              ctx.fillRect(x + w * 0.5 - 1, horizon - h - 13, 3, 2);
+              ctx.fillStyle = "#070614";
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawHologram() {
+        const x = width * 0.79 - steer * 20;
+        const y = height * 0.25;
+        const size = Math.min(width, height) * 0.16;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalAlpha = 0.2 + Math.sin(time * 2.1) * 0.035;
+        ctx.strokeStyle = "#ff56c8";
+        ctx.fillStyle = "#ff8cda";
+        ctx.shadowColor = "#ff2ea6";
+        ctx.shadowBlur = 20;
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, size * (0.72 + i * 0.13), size * (1 + i * 0.08), 0, 0, TAU);
+          ctx.stroke();
+        }
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `${size * 1.3}px serif`;
+        ctx.fillText("夢", 0, -size * 0.08);
+        ctx.font = `${Math.max(7, size * 0.14)}px monospace`;
+        ctx.letterSpacing = "2px";
+        ctx.fillText("D R E A M", 0, size * 1.12);
+        ctx.globalAlpha *= 0.45;
+        for (let i = -4; i <= 4; i++) {
+          ctx.fillRect(-size, i * size * 0.18, size * 2, 1);
+        }
+        ctx.restore();
+      }
+
+      function drawBlimp() {
+        const x = width * 0.25 + Math.sin(time * 0.12) * width * 0.08 - steer * 25;
+        const y = height * 0.17 + Math.sin(time * 0.7) * 3;
+        const size = Math.min(width, height) * 0.12;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = "rgba(4, 7, 17, 0.9)";
+        ctx.strokeStyle = "rgba(104, 225, 255, 0.35)";
+        ctx.lineWidth = 1;
+        ctx.shadowColor = "#58dfff";
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, size * 1.8, size * 0.55, -0.05, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#080b17";
+        ctx.fillRect(-size * 0.55, size * 0.45, size * 1.1, size * 0.22);
+        ctx.fillStyle = "rgba(255, 78, 184, 0.75)";
+        ctx.font = `${Math.max(6, size * 0.15)}px monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("NEO CITY", 0, 0);
+        ctx.fillStyle = Math.sin(time * 4) > 0 ? "#ff4b78" : "#451126";
+        ctx.beginPath();
+        ctx.arc(-size * 1.45, size * 0.42, 1.5, 0, TAU);
+        ctx.arc(size * 1.45, size * 0.42, 1.5, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawGround() {
+        const ground = ctx.createLinearGradient(0, horizon, 0, height);
+        ground.addColorStop(0, "#0b0718");
+        ground.addColorStop(0.45, "#050711");
+        ground.addColorStop(1, "#02030a");
+        ctx.fillStyle = ground;
+        ctx.fillRect(0, horizon, width, height - horizon);
+
+        const nearLeft = project(-5, 0, 2.4);
+        const nearRight = project(5, 0, 2.4);
+        const farLeft = project(-5, 0, maxDepth);
+        const farRight = project(5, 0, maxDepth);
+        ctx.fillStyle = "#040610";
+        ctx.beginPath();
+        ctx.moveTo(nearLeft.x, nearLeft.y);
+        ctx.lineTo(farLeft.x, farLeft.y);
+        ctx.lineTo(farRight.x, farRight.y);
+        ctx.lineTo(nearRight.x, nearRight.y);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.lineWidth = 0.7;
+        for (let x = -30; x <= 30; x += 5) {
+          const near = project(x, 0, 2.4);
+          const far = project(x, 0, maxDepth);
+          ctx.strokeStyle = "rgba(91, 101, 169, 0.12)";
+          ctx.beginPath();
+          ctx.moveTo(near.x, near.y);
+          ctx.lineTo(far.x, far.y);
+          ctx.stroke();
+        }
+
+        for (let i = 0; i < 27; i++) {
+          const z = 2.5 + i * 6 - gridOffset;
+          if (z < 2.5 || z > maxDepth) continue;
+          const left = project(-40, 0, z);
+          const right = project(40, 0, z);
+          ctx.strokeStyle = `rgba(91, 150, 190, ${0.15 * (1 - z / maxDepth)})`;
+          ctx.beginPath();
+          ctx.moveTo(left.x, left.y);
+          ctx.lineTo(right.x, right.y);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = "rgba(120, 240, 255, 0.2)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (const x of [-1.7, 1.7]) {
+          for (let z = 4; z < maxDepth; z += 8) {
+            const near = project(x, 0, z);
+            const far = project(x, 0, z + 3);
+            ctx.moveTo(near.x, near.y);
+            ctx.lineTo(far.x, far.y);
+          }
+        }
+        ctx.stroke();
+
+        ctx.save();
+        ctx.lineWidth = 1.4;
+        ctx.shadowBlur = 12;
+        ctx.strokeStyle = "rgba(61, 225, 255, 0.65)";
+        ctx.shadowColor = "#27dffc";
+        ctx.beginPath();
+        ctx.moveTo(nearLeft.x, nearLeft.y);
+        ctx.lineTo(farLeft.x, farLeft.y);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(255, 55, 174, 0.6)";
+        ctx.shadowColor = "#ff2ea6";
+        ctx.beginPath();
+        ctx.moveTo(nearRight.x, nearRight.y);
+        ctx.lineTo(farRight.x, farRight.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawCar(car) {
+        const p = project(car.x, car.y, car.z);
+        const trail = project(car.x - car.dir * 2.5, car.y, car.z + 1.8);
+        const alpha = clamp(1 - car.z / (maxDepth * 1.1), 0, 1);
+        const size = clamp(p.scale * 0.12, 0.8, 8);
+        if (p.x < -30 || p.x > width + 30 || p.y < -30 || p.y > height + 30) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = `hsla(${car.hue}, 100%, 72%, 0.65)`;
+        ctx.fillStyle = `hsl(${car.hue}, 100%, 82%)`;
+        ctx.shadowColor = `hsl(${car.hue}, 100%, 65%)`;
+        ctx.shadowBlur = size * 2;
+        ctx.lineWidth = Math.max(0.6, size * 0.35);
+        ctx.beginPath();
+        ctx.moveTo(trail.x, trail.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, size * 1.8, size * 0.55, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawBuilding(building) {
+        const z = building.z;
+        const farZ = z + building.d;
+        const alpha = clamp(1 - z / (maxDepth * 1.15), 0.06, 1);
+        const nl = project(building.x - building.w / 2, 0, z);
+        const nr = project(building.x + building.w / 2, 0, z);
+        const ntl = project(building.x - building.w / 2, building.h, z);
+        const ntr = project(building.x + building.w / 2, building.h, z);
+        const innerX = building.side < 0 ? building.x + building.w / 2 : building.x - building.w / 2;
+        const fit = project(innerX, 0, farZ);
+        const fitTop = project(innerX, building.h, farZ);
+        const nit = project(innerX, building.h, z);
+        const nib = project(innerX, 0, z);
+        const minX = Math.min(nl.x, nr.x, fit.x);
+        const maxX = Math.max(nl.x, nr.x, fit.x);
+        if (maxX < -80 || minX > width + 80) return;
+
+        const left = Math.min(nl.x, nr.x);
+        const right = Math.max(nl.x, nr.x);
+        const top = Math.min(ntl.y, ntr.y);
+        const bottom = Math.max(nl.y, nr.y);
+        const fw = right - left;
+        const fh = bottom - top;
+        const edge = `hsla(${building.hue}, 100%, 70%, 0.72)`;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = `hsl(${building.hue}, 48%, 4%)`;
+        ctx.beginPath();
+        ctx.moveTo(nit.x, nit.y);
+        ctx.lineTo(fitTop.x, fitTop.y);
+        ctx.lineTo(fit.x, fit.y);
+        ctx.lineTo(nib.x, nib.y);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = `hsl(${building.hue}, 42%, 8%)`;
+        ctx.fillRect(left, top, fw, fh);
+
+        if (fw > 8 && fh > 12 && z < 95) {
+          const cols = Math.min(6, Math.max(2, Math.round(building.w * 0.8)));
+          const rows = Math.min(12, Math.max(4, Math.round(building.h * 0.28)));
+          const ww = clamp(fw / cols * 0.28, 0.5, 12);
+          const hh = clamp(fh / rows * 0.2, 0.5, 7);
+          for (let row = 0; row < rows; row++) {
+            for (let col = 0; col < cols; col++) {
+              const seed = building.seed + row * 13 + col * 7;
+              if (hash(seed) < 0.53) continue;
+              const x = left + fw * (col + 0.5) / cols;
+              const y = top + fh * (row + 0.5) / rows;
+              const warm = hash(seed + 91) > 0.9;
+              const flicker = hash(seed + Math.floor(time * 1.5) * 0.17) > 0.025 ? 1 : 0.2;
+              ctx.fillStyle = warm ? `hsla(42, 100%, 72%, ${0.72 * flicker})` : `hsla(${building.hue}, 100%, 76%, ${0.68 * flicker})`;
+              ctx.fillRect(x - ww / 2, y - hh / 2, ww, hh);
+            }
+          }
+        }
+
+        ctx.strokeStyle = edge;
+        ctx.lineWidth = clamp(nl.scale * 0.018, 0.45, 2);
+        ctx.shadowColor = edge;
+        ctx.shadowBlur = z < 38 ? 10 : 0;
+        ctx.beginPath();
+        ctx.moveTo(ntl.x, ntl.y);
+        ctx.lineTo(ntr.x, ntr.y);
+        ctx.lineTo(nr.x, nr.y);
+        ctx.moveTo(ntl.x, ntl.y);
+        ctx.lineTo(nl.x, nl.y);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        if (building.antenna && z < 85) {
+          const base = project(building.x, building.h, z);
+          const tip = project(building.x, building.h + 3 + building.h * 0.08, z);
+          ctx.strokeStyle = "rgba(150, 180, 205, 0.5)";
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(base.x, base.y);
+          ctx.lineTo(tip.x, tip.y);
+          ctx.stroke();
+          if (Math.sin(time * 3 + building.seed) > 0) {
+            ctx.fillStyle = "#ff416c";
+            ctx.shadowColor = "#ff416c";
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.arc(tip.x, tip.y, clamp(tip.scale * 0.08, 1, 3), 0, TAU);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        }
+
+        if (building.billboard && fw > 40 && fh > 80 && z < 80) {
+          const by = top + fh * 0.27;
+          const bh = fh * 0.27;
+          ctx.fillStyle = `hsla(${building.hue}, 90%, 55%, 0.2)`;
+          ctx.fillRect(left + fw * 0.08, by, fw * 0.84, bh);
+          ctx.strokeStyle = edge;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(left + fw * 0.08, by, fw * 0.84, bh);
+          ctx.fillStyle = "#f4eaff";
+          ctx.shadowColor = edge;
+          ctx.shadowBlur = 14;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = `700 ${clamp(fw * 0.09, 8, 24)}px sans-serif`;
+          ctx.fillText("NOSTALGIA", left + fw * 0.5, by + bh * 0.42, fw * 0.76);
+          ctx.font = `${clamp(fw * 0.035, 5, 9)}px monospace`;
+          ctx.fillText("A NEW LIFE AWAITS", left + fw * 0.5, by + bh * 0.72, fw * 0.72);
+          ctx.shadowBlur = 0;
+        } else if (building.sign && fw > 24 && fh > 35 && z < 65) {
+          const sy = top + fh * 0.1;
+          const sh = clamp(fh * 0.1, 5, 22);
+          ctx.fillStyle = `hsla(${building.hue}, 95%, 58%, 0.72)`;
+          ctx.shadowColor = edge;
+          ctx.shadowBlur = 12;
+          ctx.fillRect(left + fw * 0.1, sy, fw * 0.8, sh);
+          ctx.fillStyle = "#f2fdff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = `700 ${clamp(sh * 0.58, 6, 14)}px monospace`;
+          ctx.fillText(building.sign, left + fw * 0.5, sy + sh * 0.54, fw * 0.72);
+          ctx.shadowBlur = 0;
+        }
+
+        ctx.restore();
+      }
+
+      function drawBoost() {
+        if (boostGlow < 0.02) return;
+        ctx.save();
+        ctx.globalAlpha = boostGlow * 0.24;
+        ctx.strokeStyle = "#c4f8ff";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i < 26; i++) {
+          const angle = hash(i * 5.3) * TAU;
+          const inner = height * (0.08 + hash(i * 2.1) * 0.18);
+          const outer = inner + height * (0.18 + boostGlow * 0.28);
+          const x = width * 0.5;
+          const y = horizon;
+          ctx.moveTo(x + Math.cos(angle) * inner, y + Math.sin(angle) * inner);
+          ctx.lineTo(x + Math.cos(angle) * outer, y + Math.sin(angle) * outer);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawRain() {
+        ctx.save();
+        ctx.strokeStyle = "#b9e7ff";
+        ctx.lineWidth = 0.75;
+        for (const drop of rain) {
+          ctx.globalAlpha = drop.alpha;
+          ctx.beginPath();
+          ctx.moveTo(drop.x, drop.y);
+          ctx.lineTo(drop.x - drop.len * 0.22, drop.y + drop.len);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function draw() {
+        drawSky();
+        drawSkyline();
+        drawHologram();
+        drawBlimp();
+        drawGround();
+        const orderedCars = cars.slice().sort((a, b) => b.z - a.z);
+        for (const car of orderedCars) drawCar(car);
+        const orderedBuildings = buildings.slice().sort((a, b) => (b.z + b.d) - (a.z + a.d));
+        for (const building of orderedBuildings) drawBuilding(building);
+        drawBoost();
+        drawRain();
+      }
+
+      function frame(now) {
+        const dt = Math.min(0.04, Math.max(0, (now - last) / 1000));
+        last = now;
+        if (!paused) update(dt);
+        draw();
+        if (now - lastTelemetry > 120) {
+          speedLabel.textContent = String(Math.round(speed * 7)).padStart(3, "0");
+          lastTelemetry = now;
+        }
+        requestAnimationFrame(frame);
+      }
+
+      function triggerBoost() {
+        if (!paused) boostUntil = time + (reducedMotion ? 0.5 : 1.4);
+      }
+
+      function setBoost(value) {
+        boost = value;
+        boostButton.classList.toggle("active", value);
+      }
+
+      canvas.addEventListener("pointerdown", event => {
+        canvas.setPointerCapture(event.pointerId);
+        pointer = {
+          id: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          steer: targetSteer,
+          at: performance.now()
+        };
+      });
+
+      canvas.addEventListener("pointermove", event => {
+        if (!pointer || pointer.id !== event.pointerId) return;
+        const dx = event.clientX - pointer.startX;
+        targetSteer = clamp(pointer.steer + dx / (width * 0.22), -1, 1);
+      });
+
+      canvas.addEventListener("pointerup", event => {
+        if (!pointer || pointer.id !== event.pointerId) return;
+        const distance = Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY);
+        if (performance.now() - pointer.at < 300 && distance < 12) triggerBoost();
+        targetSteer = 0;
+        pointer = null;
+      });
+
+      canvas.addEventListener("pointercancel", () => {
+        pointer = null;
+        targetSteer = 0;
+      });
+
+      canvas.addEventListener("contextmenu", event => event.preventDefault());
+
+      boostButton.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        boostButton.setPointerCapture(event.pointerId);
+        setBoost(true);
+      });
+
+      boostButton.addEventListener("pointerup", () => setBoost(false));
+      boostButton.addEventListener("pointercancel", () => setBoost(false));
+      boostButton.addEventListener("lostpointercapture", () => setBoost(false));
+      boostButton.addEventListener("click", event => {
+        if (event.detail === 0) triggerBoost();
+      });
+
+      pauseButton.addEventListener("click", () => {
+        paused = !paused;
+        setBoost(false);
+        pauseButton.textContent = paused ? "▶" : "Ⅱ";
+        pauseButton.setAttribute("aria-label", paused ? "Resume animation" : "Pause animation");
+        pauseButton.setAttribute("aria-pressed", String(paused));
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        last = performance.now();
+      });
+
+      window.addEventListener("resize", resize, { passive: true });
+      if (motionQuery.addEventListener) {
+        motionQuery.addEventListener("change", event => {
+          reducedMotion = event.matches;
+          resize();
+        });
+      }
+
+      for (let i = 0; i < 72; i++) {
+        const building = {};
+        resetBuilding(building, true);
+        buildings.push(building);
+      }
+
+      for (let i = 0; i < 7; i++) {
+        const car = {};
+        resetCar(car, true);
+        cars.push(car);
+      }
+
+      for (let i = 0; i < 48; i++) {
+        skyline.push({
+          x: i / 47,
+          w: 0.015 + hash(i * 3) * 0.035,
+          h: 20 + hash(i * 7) * 100,
+          antenna: hash(i * 11) > 0.72
+        });
+      }
+
+      resize();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
